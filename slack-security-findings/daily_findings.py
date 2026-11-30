@@ -44,7 +44,6 @@ class Finding:
 
 
 class SigridApiClient:
-
     def __init__(self, base_url: str, customer: str, system: str, token: str):
         self.sigrid_api = f'{base_url}/rest/analysis-results/api/v1/security-findings/{customer.lower()}/{system.lower()}'
         self.metadata_api = f'{base_url}/rest/analysis-results/api/v1/system-metadata/{customer.lower()}/{system.lower()}'
@@ -157,10 +156,10 @@ def get_filename(file_path: Union[str, None]) -> str:
         return parts[-1]
 
 
-def create_message(system_display_name: str, findings: list[Finding], num_findings: int) -> Union[str, None]:
+def create_message(system_display_name: str, findings: list[Finding], num_findings: int) -> str:
     if len(findings) == 0:
         if not args.celebrate:
-            return None
+            return ""
         message = f'✅ *{system_display_name}:* No new open security findings in the last week!'
     else:
         message = f'⚠️ *{system_display_name}:* {len(findings)} new open security findings in the last week'
@@ -208,7 +207,7 @@ if __name__ == "__main__":
         system_display_name = sigrid.get_system_display_name() or system
         all_findings = sigrid.get_findings()
         processed_findings = process_findings(all_findings, filter_finding)
-        message += create_message(system_display_name, processed_findings, len(all_findings)) + "\n"
+        message += create_message(system_display_name, processed_findings, len(all_findings or [])) + "\n"
 
     if message:
         print(message)
