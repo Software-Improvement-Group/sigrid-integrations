@@ -58,6 +58,9 @@ jobs:
 
 Replace `mycustomer` and `mysystem` with your Sigrid customer account name and system name.
 
+The `--system` argument accepts multiple values, for example `--system aap noot`. You can use this
+to combine Slack alerts for all Sigrid systems owned by your team into a single post.
+
 ### Example result
 
 <img src="docs/images/teams-findings.png" width="675" />
