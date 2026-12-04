@@ -30,6 +30,8 @@ def callSigridAPI(path: str, method: str = "GET", body: Any = None) -> Any:
 
     request = urllib.request.Request(f"{args.sigridurl}/rest{path}", body, method=method)
     request.add_header("Accept", "application/json")
+    if body:
+        request.add_header("Content-Type", "application/json")
     request.add_header("Authorization", f"Bearer {os.environ['SIGRID_CI_TOKEN']}".encode("utf8"))
     with urllib.request.urlopen(request) as response:
         return json.load(response)
