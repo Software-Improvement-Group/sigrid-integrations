@@ -36,7 +36,7 @@ def callSigridAPI(path: str, method: str = "GET", body: Any = None) -> Any:
 
 
 def createSystemGroup(parentId: str, displayName: str) -> str:
-    internalName = re.sub(r"[^a-zA-Z0-9]", "", displayName.replace(" ", "-").lower().strip())
+    internalName = re.sub(r"[^a-z0-9]+", "-", displayName.lower()).strip("-")
 
     body = {
         "name" : internalName,
