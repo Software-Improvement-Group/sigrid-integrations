@@ -149,43 +149,6 @@ python cli.py export-security-results -c <your-customer> -f <system-list.txt> -o
 
 ---
 
-### `export-portfolio-users`
-
-Exports all user accounts and their permissions for a portfolio to an Excel file.
-
-**Arguments:**
-- `-c, --customer` (required): Customer name
-- `-o, --out_file` (required): Output Excel (.xlsx) file path
-- `-t, --token` (required): Sigrid API token
-
-**Example:**
-```bash
-python cli.py export-portfolio-users -c <your-customer> -o <users.xlsx> -t <your-sigrid-token>
-```
-
----
-
-### `update-portfolio-users`
-
-Updates user accounts and permissions in Sigrid from an Excel file.
-
-**Arguments:**
-- `-c, --customer` (required): Customer name
-- `-i, --input_file` (required): Input Excel (.xlsx) file containing user information
-- `-t, --token` (required): Sigrid API token
-- `-d, --dry_run` (optional): If specified, shows what would be changed without making actual updates
-
-**Example:**
-```bash
-# Preview changes
-python cli.py update-portfolio-users -c <your-customer> -i <users.xlsx> -t <your-sigrid-token> -d
-
-# Apply changes
-python cli.py update-portfolio-users -c <your-customer> -i <users.xlsx> -t <your-sigrid-token>
-```
-
----
-
 ### `download-objectives`
 
 Downloads quality objectives for all systems in a portfolio to a CSV file.
