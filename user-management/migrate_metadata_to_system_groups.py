@@ -24,6 +24,10 @@ from collections import defaultdict
 from typing import Any, Literal
 
 
+def normalizeSystemGroupName(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+
+
 def callSigridAPI(path: str, method: str = "GET", body: Any = None) -> Any:
     if body:
         body = json.dumps(body).encode("utf8")
@@ -34,14 +38,14 @@ def callSigridAPI(path: str, method: str = "GET", body: Any = None) -> Any:
         request.add_header("Content-Type", "application/json")
     request.add_header("Authorization", f"Bearer {os.environ['SIGRID_CI_TOKEN']}".encode("utf8"))
     with urllib.request.urlopen(request) as response:
+        if method == "PUT":
+            return
         return json.load(response)
 
 
 def createSystemGroup(parentId: str, displayName: str) -> str:
-    internalName = re.sub(r"[^a-z0-9]+", "-", displayName.lower()).strip("-")
-
     body = {
-        "name" : internalName,
+        "name" : normalizeSystemGroupName(displayName),
         "displayName" : displayName,
         "description" : "",
         "parentId" : parentId
@@ -85,10 +89,10 @@ if __name__ == "__main__":
 
     groupResponse = callSigridAPI(f"/auth/api/system-groups/{args.customer}")
     portfolioGroupId = next(group["id"] for group in groupResponse["systemGroups"] if group["type"] == "PORTFOLIO")
-    systemGroupDisplayNames = [group["displayName"] for group in groupResponse["systemGroups"] if group["type"] == "SUBGROUP"]
+    systemGroupNames = [group["name"] for group in groupResponse["systemGroups"] if group["type"] == "SUBGROUP"]
     systemIds = {group["name"]: group["id"] for group in groupResponse["systemGroups"] if group["type"] == "SYSTEM"}
 
-    missing = [name for name in requestedSystemGroups if not name in systemGroupDisplayNames]
+    missing = [name for name in requestedSystemGroups if not normalizeSystemGroupName(name) in systemGroupNames]
     if len(missing) > 0:
         print("\nThe following system groups will be created based on divisions:\n")
         for name in sorted(missing):
