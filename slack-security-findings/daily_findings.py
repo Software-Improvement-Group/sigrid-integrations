@@ -44,10 +44,17 @@ class Finding:
 
 
 class SigridApiClient:
-
-    def __init__(self, customer: str, system: str, token: str):
-        self.sigrid_api = f'https://sigrid-says.com/rest/analysis-results/api/v1/security-findings/{customer.lower()}/{system.lower()}'
+    def __init__(self, base_url: str, customer: str, system: str, token: str):
+        self.sigrid_api = f'{base_url}/rest/analysis-results/api/v1/security-findings/{customer.lower()}/{system.lower()}'
+        self.metadata_api = f'{base_url}/rest/analysis-results/api/v1/system-metadata/{customer.lower()}/{system.lower()}'
         self.token = token
+
+    def get_system_display_name(self) -> str:
+        req = request.Request(self.metadata_api)
+        req.add_header('Authorization', 'Bearer ' + self.token)
+        with request.urlopen(req) as response:
+            metadata = json.loads(self.handle_response(response))
+            return metadata.get("displayName")
 
     def get_findings(self) -> Union[Any, None]:
         try:
@@ -149,13 +156,13 @@ def get_filename(file_path: Union[str, None]) -> str:
         return parts[-1]
 
 
-def create_message(system: str, findings: list[Finding], num_findings: int) -> Union[str, None]:
+def create_message(system_display_name: str, findings: list[Finding], num_findings: int) -> str:
     if len(findings) == 0:
         if not args.celebrate:
-            return None
-        message = f'No new open findings found in {system} in the last week! 🎉'
+            return ""
+        message = f'✅ *{system_display_name}:* No new open security findings in the last week!'
     else:
-        message = f'{len(findings)} new open findings in _{system}_ during the last week'
+        message = f'⚠️ *{system_display_name}:* {len(findings)} new open security findings in the last week'
     if len(findings) > 5:
         message += '. The 5 most severe ones are:\n'
     else:
@@ -168,20 +175,17 @@ def create_message(system: str, findings: list[Finding], num_findings: int) -> U
         else:
             message += f'line {finding.start_line}\n'
     if num_findings > len(findings):
-        message += f'There are {num_findings - len(findings)} older open findings.'
+        message += f'• There are {num_findings - len(findings)} older open findings.\n'
     return message
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description='Gets open security findings and post them to Slack.')
     parser.add_argument('--customer', type=str, required=True, help="Name of your organization's Sigrid account.")
-    parser.add_argument('--system', type=str, required=True, help='Name of your system in Sigrid, letters/digits/hyphens only.')
+    parser.add_argument('--system', type=str, required=True, nargs='+', help='Name of your system in Sigrid, letters/digits/hyphens only.')
     parser.add_argument('--celebrate', action=BooleanOptionalAction, default=True, help='Controls posting of celebratory message when there are no new open findings.')
+    parser.add_argument('--sigridurl', default='https://sigrid-says.com')
     args = parser.parse_args()
-
-    if sys.version_info.major == 2 or sys.version_info.minor < 9:
-        print('Sigrid CI requires Python 3.9 or higher')
-        sys.exit(1)
 
     sigrid_authentication_token = os.getenv('SIGRID_CI_TOKEN')
     if not SigridApiClient.is_valid_token(sigrid_authentication_token):
@@ -196,9 +200,15 @@ if __name__ == "__main__":
     logging.basicConfig(encoding='utf-8', level=logging.INFO)
 
     slack = SlackAPI(slack_webhook_uri)
-    sigrid = SigridApiClient(args.customer, args.system, sigrid_authentication_token)
-    all_findings = sigrid.get_findings()
-    processed_findings = process_findings(all_findings, filter_finding)
-    message = create_message(args.system, processed_findings, len(all_findings))
-    if message:
+    message = ""
+
+    for system in args.system:
+        sigrid = SigridApiClient(args.sigridurl, args.customer, system, sigrid_authentication_token)
+        system_display_name = sigrid.get_system_display_name() or system
+        all_findings = sigrid.get_findings()
+        processed_findings = process_findings(all_findings, filter_finding)
+        message += create_message(system_display_name, processed_findings, len(all_findings or [])) + "\n"
+
+    if message.strip():
+        print(message)
         slack.post_message(message)

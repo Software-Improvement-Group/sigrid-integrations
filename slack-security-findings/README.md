@@ -55,7 +55,7 @@ post-daily-findings:
   image: python:alpine3.20
   script:
     - wget https://raw.githubusercontent.com/Software-Improvement-Group/sigridci/main/examples/slack-security-findings/daily_findings.py
-    - python daily_findings.py --customer sig --system sigrid-backend
+    - python daily_findings.py --customer mycustomer --system mysystem
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
 ```
@@ -64,6 +64,9 @@ This example pipeline job assumes you're using GitLab's Docker-based runners. Th
 which runs inside the `python:alpine3.20` container, first uses `wget` to download the example 
 script from GitHub. It then runs it using the Python interpreter provided by the `python:alpine3.
 20` image. It assumes environment variables `SIGRID_CI_TOKEN` and `` have been set. 
+
+The `--system` argument accepts multiple values, for example `--system aap noot`. You can use this
+to combine Slack alerts for all Sigrid systems owned by your team into a single post.
 
 ### Example: GitHub
 
