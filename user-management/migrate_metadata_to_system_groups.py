@@ -62,7 +62,7 @@ def gatherRequestedSystemGroups(per: Literal["division", "team"]) -> dict[str, l
             if system["divisionName"]:
                 requestedSystemGroups[system["divisionName"]].append(system["systemName"])
         elif per == "team":
-            for team in system["teamNames"]:
+            for team in system["teamNames"][0:1]:
                 requestedSystemGroups[team].append(system["systemName"])
 
     return requestedSystemGroups
