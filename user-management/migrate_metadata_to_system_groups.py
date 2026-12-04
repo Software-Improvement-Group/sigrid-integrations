@@ -16,6 +16,7 @@
 
 import json
 import os
+import re
 import sys
 import urllib.request
 from argparse import ArgumentParser
@@ -34,10 +35,12 @@ def callSigridAPI(path: str, method: str = "GET", body: Any = None) -> Any:
         return json.load(response)
 
 
-def createSystemGroup(parentId: str, name: str) -> str:
+def createSystemGroup(parentId: str, displayName: str) -> str:
+    internalName = re.sub(r"[^a-zA-Z0-9]", "", displayName.replace(" ", "-").lower().strip())
+
     body = {
-        "name" : name,
-        "displayName" : name,
+        "name" : internalName,
+        "displayName" : displayName,
         "description" : "",
         "parentId" : parentId
     }
@@ -78,12 +81,12 @@ if __name__ == "__main__":
 
     requestedSystemGroups = gatherRequestedSystemGroups(args.per)
 
-    systemGroupInfo = callSigridAPI(f"/auth/api/system-groups/{args.customer}")
-    portfolioGroupId = next(group["id"] for group in systemGroupInfo["systemGroups"] if group["type"] == "PORTFOLIO")
-    systemGroupNames = [group["name"] for group in systemGroupInfo["systemGroups"] if group["type"] == "SUBGROUP"]
-    systemIds = {group["name"]: group["id"] for group in systemGroupInfo["systemGroups"] if group["type"] == "SYSTEM"}
+    groupResponse = callSigridAPI(f"/auth/api/system-groups/{args.customer}")
+    portfolioGroupId = next(group["id"] for group in groupResponse["systemGroups"] if group["type"] == "PORTFOLIO")
+    systemGroupDisplayNames = [group["displayName"] for group in groupResponse["systemGroups"] if group["type"] == "SUBGROUP"]
+    systemIds = {group["name"]: group["id"] for group in groupResponse["systemGroups"] if group["type"] == "SYSTEM"}
 
-    missing = [name for name in requestedSystemGroups if not name in systemGroupNames]
+    missing = [name for name in requestedSystemGroups if not name in systemGroupDisplayNames]
     if len(missing) > 0:
         print("\nThe following system groups will be created based on divisions:\n")
         for name in sorted(missing):
