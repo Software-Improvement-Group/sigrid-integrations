@@ -93,15 +93,19 @@ if __name__ == "__main__":
     systemIds = {group["name"]: group["id"] for group in groupResponse["systemGroups"] if group["type"] == "SYSTEM"}
 
     missing = [name for name in requestedSystemGroups if not normalizeSystemGroupName(name) in systemGroupNames]
-    if len(missing) > 0:
-        print("\nThe following system groups will be created based on divisions:\n")
-        for name in sorted(missing):
-            print(f"    - {name}")
-            for system in sorted(requestedSystemGroups[name]):
-                print(f"        - {system} (ID {systemIds[system]})")
 
-            if input("    \nAre you sure you want to create this group? (Y/N)\n").lower().startswith("y"):
-                systemGroupId = createSystemGroup(portfolioGroupId, name)
-                for system in sorted(requestedSystemGroups[name]):
-                    registerSystem(systemGroupId, systemIds[system])
-        print("")
+    if len(missing) == 0:
+        print(f"All {args.per}s already have a matching system group")
+        sys.exit(0)
+
+    print("\nThe following system groups will be created based on divisions:\n")
+    for name in sorted(missing):
+        print(f"    - {name}")
+        for system in sorted(requestedSystemGroups[name]):
+            print(f"        - {system} (ID {systemIds[system]})")
+
+        if input("    \nAre you sure you want to create this group? (Y/N)\n").lower().startswith("y"):
+            systemGroupId = createSystemGroup(portfolioGroupId, name)
+            for system in sorted(requestedSystemGroups[name]):
+                registerSystem(systemGroupId, systemIds[system])
+    print("")
