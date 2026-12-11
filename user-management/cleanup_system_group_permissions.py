@@ -180,9 +180,9 @@ if __name__ == "__main__":
 
     print(f"\nThe following permissions will be removed{' (dry run)' if args.dry_run else ''}:\n")
     for system, removals in plans:
-        print(f"    - {system['displayName']} (ID {system['id']})")
+        print(f"    System: {system['displayName']} (ID {system['id']})")
         for grant in removals["userGroups"] + removals["users"]:
-            print(f"        - {describeGrant(grant, names)}")
+            print(f"        Remove: {describeGrant(grant, names)}")
 
         if args.dry_run:
             continue
