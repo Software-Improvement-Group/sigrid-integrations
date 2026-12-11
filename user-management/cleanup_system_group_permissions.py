@@ -19,6 +19,7 @@ import os
 import sys
 import urllib.request
 from argparse import ArgumentParser
+from collections import defaultdict
 from typing import Any
 
 ROLE_RANK = {"VIEWER": 1, "CONTRIBUTOR": 2, "OWNER": 3}
@@ -141,6 +142,13 @@ def applyRemovals(system: dict, removals: dict[str, list[dict]]) -> None:
         callSigridAPI(f"{base}/user-groups:batch-delete", "POST", [grant["id"] for grant in removals["userGroups"]])
 
 
+def groupByParent(plans: list[tuple[dict, dict]]) -> dict[str, list[tuple[dict, dict]]]:
+    plansPerGroup = defaultdict(list)
+    for system, removals in plans:
+        plansPerGroup[system["parentId"]].append((system, removals))
+    return plansPerGroup
+
+
 def confirmed(question: str) -> bool:
     return input(question).lower().startswith("y")
 
@@ -178,14 +186,20 @@ if __name__ == "__main__":
         print("No permissions to remove")
         sys.exit(0)
 
-    print(f"\nThe following permissions will be removed{' (dry run)' if args.dry_run else ''}:\n")
-    for system, removals in plans:
-        print(f"    System: {system['displayName']} (ID {system['id']})")
-        for grant in removals["userGroups"] + removals["users"]:
-            print(f"        Remove: {describeGrant(grant, names)}")
+    plansPerGroup = groupByParent(plans)
+
+    print(f"\nThe following permissions will be removed{' (dry run)' if args.dry_run else ''}:")
+    for parentId, groupPlans in sorted(plansPerGroup.items(), key=lambda item: systemGroups[item[0]]["displayName"]):
+        parent = systemGroups[parentId]
+        print(f"\nSystem group: {parent['displayName']} (ID {parent['id']})")
+        for system, removals in groupPlans:
+            print(f"    System: {system['displayName']} (ID {system['id']})")
+            for grant in removals["userGroups"] + removals["users"]:
+                print(f"        Remove: {describeGrant(grant, names)}")
 
         if args.dry_run:
             continue
-        if confirmed("    \nAre you sure you want to remove these permissions? (Y/N)\n"):
-            applyRemovals(system, removals)
+        if confirmed("\nAre you sure you want to remove these permissions from all systems in this system group? (Y/N)\n"):
+            for system, removals in groupPlans:
+                applyRemovals(system, removals)
     print("")
