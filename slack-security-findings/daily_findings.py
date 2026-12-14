@@ -209,6 +209,6 @@ if __name__ == "__main__":
         processed_findings = process_findings(all_findings, filter_finding)
         message += create_message(system_display_name, processed_findings, len(all_findings or [])) + "\n"
 
-    if message:
+    if message.strip():
         print(message)
         slack.post_message(message)
