@@ -14,8 +14,6 @@ from SigridSystemMetadata.SigridMetadata import SigridMetadata
 from SigridSystemMetadata.SigridObjectives import SigridObjectives
 from SigridSystemMetadata.SigridSecurityResults import SigridSecurityResults
 from SigridSystemMetadata.SigridSystem import SigridSystem
-from SigridSystemMetadata.Users.SigridGetUsersCommand import SigridGetUsersCommand
-from SigridSystemMetadata.Users.SigridUser import SigridUser
 from Utils.ExcelUtils import set_up_worksheet
 
 MENDIX_ONBOARDING_DELAY=10
@@ -27,7 +25,6 @@ class SigridCustomer:
         self.base_url = base_url
         # noinspection PyTypeChecker
         self.systems: Dict[str, SigridSystem] = {}
-        self.users: Dict[str, SigridUser] = {}
 
     def get_architecture_JSON_string_for_system(self, system: str):
         return SigridGetArchitectureJSONCommand(self.customer, self.token, system, base_url=self.base_url).do_request()
@@ -173,37 +170,3 @@ class SigridCustomer:
                 mainsheet.append([output['customerName'], output['systemName']])
             wb.save(output_file)
             wb.close()
-
-    #USER MANAGEMENT
-
-    def load_users_from_sigrid(self) -> Dict[str, SigridUser]:
-        cmd = SigridGetUsersCommand(self.customer, self.token, base_url=self.base_url)
-        user_list = cmd.get_users()
-        return {user.id: user for user in user_list if user is not None}
-
-    def update_users_from_sigrid(self):
-        self.users = self.load_users_from_sigrid()
-
-    def update_users_from_dict(self, new_users: Dict[str, SigridUser]):
-        self.users.update(new_users)
-
-    def export_users_to_excel(self, xlsx_file):
-        if self.users is None or len(self.users) == 0:
-            self.users = self.load_users_from_sigrid()
-
-        wb = Workbook()
-        mainsheet = wb.active
-        mainsheet.title = f'{self.customer}_Users'
-        mainsheet.append(SigridUser.field_order)
-        for user in self.users.values():
-            user.write_to_excel(mainsheet)
-        wb.save(xlsx_file)
-        wb.close()
-
-    def push_users_to_sigrid(self, dry_run: bool = True):
-        for user in self.users.values():
-            user.update_permissions(self.customer, self.token, dry_run, base_url=self.base_url)
-
-    def update_sigrid_users_from_excel(self, xlsx_file, dry_run: bool = True):
-        self.update_users_from_dict(SigridUser.from_excel(xlsx_file))
-        self.push_users_to_sigrid(dry_run)
